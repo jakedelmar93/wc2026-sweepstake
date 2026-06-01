@@ -1,6 +1,9 @@
 # Generated tracker file (created at runtime after the draw)
 WC2026_Tracker.html
 
+# Player photos (personal, uploaded at runtime)
+images/
+
 # macOS
 .DS_Store
 .AppleDouble
