@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Cup 2026 Draw</title>
+<style>
+  :root {
+    --gold: #FFD700;
+    --gold-dark: #C8A600;
+    --green: #00843D;
+    --green-dark: #005C2A;
+    --bg: #0a0f1e;
+    --surface: #141929;
+    --surface2: #1e2640;
+    --text: #f0f4ff;
+    --muted: #8a96b8;
+    --border: #2a3358;
+    --accent: #3b82f6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ─── HEADER ─── */
+  .app-header {
+    background: linear-gradient(135deg, var(--green-dark), var(--green));
+    padding: 20px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .app-header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(255,255,255,.03) 20px, rgba(255,255,255,.03) 40px);
+  }
+  .app-header h1 {
+    font-size: 1.8rem; font-weight: 800; letter-spacing: .5px;
+    text-shadow: 0 2px 8px rgba(0,0,0,.5);
+    position: relative;
+  }
+  .app-header h1 span { color: var(--gold); }
+  .app-header p { color: rgba(255,255,255,.75); font-size: .9rem; margin-top: 4px; position: relative; }
+
+  /* ─── SETUP SCREEN ─── */
+  #setup { padding: 0 0 40px; }
+  .setup-body { max-width: 600px; margin: 0 auto; padding: 24px 20px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card h2 { font-size: 1rem; font-weight: 700; color: var(--gold); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 1px; }
+
+  .pot-row { display: flex; align-items: center; gap: 12px; }
+  .pot-row label { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+  .pot-row input {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 10px 14px;
+    font-size: 1rem; width: 120px;
+  }
+  .pot-row input:focus { outline: none; border-color: var(--accent); }
+  .pot-total { margin-left: auto; font-size: 1.1rem; font-weight: 700; color: var(--gold); }
+
+  .player-list { display: flex; flex-direction: column; gap: 10px; }
+  .player-row { display: flex; gap: 8px; align-items: center; }
+  .player-row input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 11px 14px; font-size: .95rem;
+  }
+  .player-row input:focus { outline: none; border-color: var(--accent); }
+  .player-row input::placeholder { color: var(--muted); }
+  .btn-remove {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer; font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center; transition: all .2s;
+  }
+  .btn-remove:hover { background: #ff4444; border-color: #ff4444; color: white; }
+
+  /* photo upload */
+  .avatar-upload {
+    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    background: var(--surface2); border: 1px dashed var(--border);
+    cursor: pointer; overflow: hidden; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color .2s;
+  }
+  .avatar-upload:hover { border-color: var(--accent); }
+  .avatar-upload img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar-upload .cam-icon { font-size: 1rem; color: var(--muted); pointer-events: none; }
+  .avatar-upload input[type=file] { display: none; }
+
+  /* avatars in draw/results */
+  .avatar-img {
+    width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+    border: 2px solid var(--border);
+  }
+  .chip-avatar {
+    width: 24px; height: 24px; border-radius: 50%; object-fit: cover;
+    border: 1px solid rgba(0,0,0,.2); margin-right: 4px; vertical-align: middle;
+  }
+  .assign-avatar {
+    width: 28px; height: 28px; border-radius: 50%; object-fit: cover;
+    border: 1px solid var(--border); margin-right: 6px; flex-shrink: 0;
+  }
+
+  .btn-add {
+    width: 100%; padding: 10px; border-radius: 10px; border: 1px dashed var(--border);
+    background: transparent; color: var(--muted); cursor: pointer; font-size: .9rem;
+    transition: all .2s; margin-top: 4px;
+  }
+  .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-primary {
+    width: 100%; padding: 16px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    color: white; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+    letter-spacing: .5px; transition: all .2s; box-shadow: 0 4px 20px rgba(0,132,61,.4);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(0,132,61,.5); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+  .error-msg { color: #ff6b6b; font-size: .85rem; margin-top: 8px; }
+
+  /* ─── DRAW SCREEN ─── */
+  #draw {
+    align-items: center; justify-content: flex-start;
+    background: radial-gradient(ellipse at 50% 0%, #0d2040 0%, var(--bg) 60%);
+  }
+  #draw .app-header { width: 100%; }
+  .draw-body { width: 100%; max-width: 700px; margin: 0 auto; padding: 30px 20px; }
+
+  .draw-queue {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px;
+    justify-content: center;
+  }
+  .queue-chip {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 8px 18px; font-size: .9rem; font-weight: 600;
+    transition: all .4s; position: relative;
+  }
+  .queue-chip.current {
+    background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+    color: #000; border-color: var(--gold); box-shadow: 0 0 20px rgba(255,215,0,.4);
+    transform: scale(1.05);
+  }
+  .queue-chip.done { opacity: .35; text-decoration: line-through; }
+
+  .ball-stage {
+    display: flex; flex-direction: column; align-items: center;
+    margin-bottom: 32px; min-height: 180px; justify-content: center;
+  }
+
+  .ball {
+    width: 130px; height: 130px; border-radius: 50%;
+    background: linear-gradient(135deg, #fff 0%, #e8e8e8 50%, #c8c8c8 100%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 40px rgba(0,0,0,.5), inset 0 -4px 12px rgba(0,0,0,.2), inset 0 4px 12px rgba(255,255,255,.5);
+    position: relative; overflow: hidden; cursor: pointer;
+  }
+  .ball::before {
+    content: '';
+    position: absolute; inset: 0; border-radius: 50%;
+    background: repeating-conic-gradient(#000 0deg, #000 20deg, transparent 20deg, transparent 40deg);
+    opacity: .08;
+  }
+  .ball-text {
+    font-size: .75rem; font-weight: 800; color: #222;
+    text-align: center; padding: 8px; z-index: 1; letter-spacing: .5px;
+  }
+  .ball.spinning { animation: spin 0.5s linear infinite; }
+  .ball.reveal { animation: popIn 0.4s cubic-bezier(.17,.67,.4,1.3); }
+
+  @keyframes spin {
+    0% { transform: rotateY(0); }
+    100% { transform: rotateY(360deg); }
+  }
+  @keyframes popIn {
+    0% { transform: scale(.5); opacity: 0; }
+    60% { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .reveal-label {
+    margin-top: 16px; font-size: 1.15rem; font-weight: 700;
+    color: var(--gold); min-height: 28px; text-align: center;
+  }
+  .reveal-flag { font-size: 2.2rem; margin-right: 8px; }
+
+  .btn-draw {
+    display: block; margin: 0 auto 20px;
+    padding: 14px 48px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+    color: #000; font-size: 1.05rem; font-weight: 800;
+    cursor: pointer; letter-spacing: .5px;
+    box-shadow: 0 4px 20px rgba(255,215,0,.4); transition: all .2s;
+  }
+  .btn-draw:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(255,215,0,.5); }
+  .btn-draw:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+  .assignments-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px; margin-top: 20px;
+  }
+  .assign-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; transition: border-color .3s;
+  }
+  .assign-card.just-got { border-color: var(--gold); box-shadow: 0 0 16px rgba(255,215,0,.2); animation: cardPop .4s ease; }
+  @keyframes cardPop {
+    0% { transform: scale(.95); }
+    60% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+  .assign-name { font-size: .8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .assign-teams { display: flex; flex-direction: column; gap: 5px; }
+  .team-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface2); border-radius: 6px; padding: 5px 9px; font-size: .82rem;
+  }
+  .team-pill .flag { font-size: 1rem; }
+  .tier-dot {
+    width: 7px; height: 7px; border-radius: 50%; margin-left: auto; flex-shrink: 0;
+  }
+
+  /* ─── TEAM LIST PANEL ─── */
+  .draw-columns {
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 20px;
+    align-items: start;
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+  @media (max-width: 700px) {
+    .draw-columns { grid-template-columns: 1fr; }
+    .team-list-panel { order: -1; }
+  }
+
+  .team-list-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; position: sticky; top: 16px; max-height: calc(100vh - 32px);
+    display: flex; flex-direction: column;
+  }
+  .tl-header {
+    padding: 12px 14px; background: var(--surface2); border-bottom: 1px solid var(--border);
+    font-size: .8rem; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+  .tl-scroll { overflow-y: auto; flex: 1; }
+  .tl-section { border-bottom: 1px solid var(--border); }
+  .tl-section:last-child { border-bottom: none; }
+  .tl-tier-header {
+    display: flex; align-items: center; gap: 7px;
+    padding: 8px 12px; font-size: .72rem; font-weight: 700;
+    color: var(--muted); text-transform: uppercase; letter-spacing: .5px;
+    background: rgba(255,255,255,.02); position: sticky; top: 0; z-index: 1;
+  }
+  .tl-count { margin-left: auto; color: var(--muted); font-size: .7rem; }
+  .tl-team {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 12px; font-size: .8rem; transition: background .15s;
+    border-top: 1px solid rgba(255,255,255,.03);
+  }
+  .tl-team.drawn { opacity: .45; }
+  .tl-team.drawn .tl-name { text-decoration: line-through; color: var(--muted); }
+  .tl-flag { font-size: .95rem; flex-shrink: 0; }
+  .tl-name { flex: 1; font-weight: 600; }
+  .tl-player {
+    display: flex; align-items: center; gap: 4px;
+    font-size: .68rem; color: var(--gold); font-weight: 700; white-space: nowrap;
+  }
+  .tl-player-img { width: 14px; height: 14px; border-radius: 50%; object-fit: cover; }
+  .tl-team.just-drawn { animation: tlFlash .6s ease; }
+  @keyframes tlFlash {
+    0% { background: rgba(255,215,0,.25); }
+    100% { background: transparent; }
+  }
+
+  /* ─── BATCH REVEAL ─── */
+  .batch-reveal {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    min-height: 0; margin-top: 12px;
+  }
+  .batch-card {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 7px 14px; font-size: .88rem; font-weight: 600;
+    opacity: 0; animation: batchSlide .3s ease forwards;
+  }
+  .batch-flag { font-size: 1.1rem; }
+  .batch-arrow { color: var(--muted); font-size: .8rem; }
+  @keyframes batchSlide {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .batch-tier-label {
+    font-size: .65rem; color: var(--muted); white-space: nowrap;
+    background: var(--surface); border-radius: 4px; padding: 2px 5px;
+  }
+
+  /* ─── RESULTS SCREEN ─── */
+  #results {
+    background: radial-gradient(ellipse at 50% 0%, #1a2800 0%, var(--bg) 60%);
+  }
+  #results .app-header { background: linear-gradient(135deg, #3a6200, #5a9200); }
+  .results-body { max-width: 700px; margin: 0 auto; padding: 24px 20px 48px; }
+
+  .pot-banner {
+    background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+    color: #000; border-radius: 16px; padding: 20px 24px;
+    text-align: center; margin-bottom: 24px;
+    box-shadow: 0 4px 24px rgba(255,215,0,.4);
+  }
+  .pot-banner .label { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: .7; }
+  .pot-banner .amount { font-size: 2.8rem; font-weight: 900; line-height: 1; }
+
+  .result-cards { display: flex; flex-direction: column; gap: 16px; }
+  .result-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    overflow: hidden;
+  }
+  .result-card-header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 20px; background: var(--surface2); border-bottom: 1px solid var(--border);
+  }
+  .player-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--green), var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1.1rem; flex-shrink: 0;
+  }
+  .player-info { flex: 1; }
+  .player-info .name { font-weight: 700; font-size: 1rem; }
+  .player-info .meta { font-size: .8rem; color: var(--muted); }
+  .player-odds { font-size: .85rem; color: var(--gold); font-weight: 700; }
+
+  .result-teams { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 20px; }
+  .result-team {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border-radius: 10px; padding: 8px 14px;
+    border: 1px solid var(--border); flex-grow: 1; min-width: 140px;
+  }
+  .result-team .flag { font-size: 1.2rem; }
+  .result-team .tname { font-size: .88rem; font-weight: 600; }
+  .result-team .strength { font-size: .75rem; color: var(--muted); }
+  .result-team.wildcard { border-color: var(--gold); }
+
+  .tier-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .tier-legend-item { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); }
+  .tier-legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  .btn-restart {
+    display: block; width: 100%; margin-top: 28px;
+    padding: 14px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: .95rem; font-weight: 600;
+    cursor: pointer; transition: all .2s;
+  }
+  .btn-restart:hover { border-color: var(--accent); color: var(--accent); }
+
+  .share-note { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 14px; }
+
+  /* ─── TRACKER SCREEN ─── */
+  #tracker { background: radial-gradient(ellipse at 50% 0%, #001a2e 0%, var(--bg) 60%); }
+  #tracker .app-header { background: linear-gradient(135deg, #1a0038, #3b0080); }
+  .tracker-body { max-width: 800px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  .phase-tabs { display: flex; gap: 4px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; }
+  .phase-tab {
+    flex-shrink: 0; padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: .8rem; font-weight: 600;
+    cursor: pointer; transition: all .2s; white-space: nowrap;
+  }
+  .phase-tab.active { background: #3b0080; border-color: #7c3aed; color: white; }
+  .phase-tab.done { color: var(--green); border-color: var(--green); }
+  .phase-tab:disabled { opacity: .3; cursor: not-allowed; }
+
+  .tracker-leaderboard {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    overflow: hidden; margin-bottom: 20px;
+  }
+  .leaderboard-header {
+    padding: 14px 18px; background: var(--surface2); border-bottom: 1px solid var(--border);
+    font-size: .85rem; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 1px;
+  }
+  .leaderboard-row {
+    display: flex; align-items: center; gap: 12px; padding: 12px 18px;
+    border-bottom: 1px solid var(--border); transition: opacity .3s;
+  }
+  .leaderboard-row:last-child { border-bottom: none; }
+  .leaderboard-row.lb-out { opacity: .35; }
+  .lb-rank { font-size: 1rem; font-weight: 800; width: 26px; text-align: center; flex-shrink: 0; }
+  .lb-av { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+  .lb-av-init {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--green), var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: .72rem; flex-shrink: 0;
+  }
+  .lb-name { flex: 1; font-weight: 600; }
+  .lb-status { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+  .lb-bar-wrap { width: 70px; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+  .lb-bar { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--green), #4ade80); transition: width .5s; }
+
+  .round-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 4px; }
+  .round-subtitle { color: var(--muted); font-size: .85rem; margin-bottom: 16px; }
+
+  /* Group stage */
+  .group-progress {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 18px; margin-bottom: 16px; display: flex; align-items: center; gap: 14px;
+  }
+  .gp-text { flex: 1; font-size: .9rem; }
+  .gp-text strong { color: var(--gold); }
+  .gp-bar-wrap { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .gp-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #ff6b35, #ff4444); transition: width .4s; }
+
+  .group-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px; margin-bottom: 16px;
+  }
+  .group-team-card {
+    background: var(--surface); border: 2px solid var(--border); border-radius: 12px;
+    padding: 12px; cursor: pointer; transition: all .2s; user-select: none;
+  }
+  .group-team-card:hover { border-color: var(--accent); }
+  .group-team-card.eliminated { opacity: .4; background: var(--surface2); border-color: #ff4444; }
+  .gtc-flag { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+  .gtc-name { font-size: .82rem; font-weight: 700; margin-bottom: 4px; }
+  .gtc-owner { font-size: .72rem; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .gtc-owner-img { width: 16px; height: 16px; border-radius: 50%; object-fit: cover; }
+  .elim-badge { font-size: .6rem; background: #ff4444; color: white; border-radius: 3px; padding: 1px 4px; font-weight: 800; }
+
+  /* Knockout */
+  .matchups-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .matchup-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+  }
+  .matchup-teams { display: grid; grid-template-columns: 1fr 32px 1fr; align-items: center; padding: 12px; gap: 8px; }
+  .matchup-vs { font-size: .75rem; font-weight: 800; color: var(--muted); text-align: center; }
+  .matchup-team {
+    padding: 10px; border-radius: 10px; cursor: pointer; transition: all .2s;
+    border: 2px solid transparent; display: flex; flex-direction: column; gap: 3px;
+  }
+  .matchup-team:hover { border-color: var(--accent); background: var(--surface2); }
+  .matchup-team.winner { border-color: var(--gold); background: rgba(255,215,0,.08); }
+  .matchup-team.loser { opacity: .3; cursor: default; }
+  .matchup-team.loser:hover { border-color: transparent; background: transparent; }
+  .mt-flag { font-size: 1.2rem; }
+  .mt-name { font-size: .82rem; font-weight: 700; }
+  .mt-owner { font-size: .7rem; color: var(--muted); display: flex; align-items: center; gap: 3px; }
+  .mt-owner-img { width: 14px; height: 14px; border-radius: 50%; object-fit: cover; }
+  .mt-won-label { font-size: .65rem; color: var(--gold); font-weight: 800; }
+  .bye-card { padding: 14px 16px; color: var(--muted); font-size: .85rem; }
+
+  .reshuffle-btn {
+    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: .8rem; cursor: pointer; transition: all .2s; margin-bottom: 14px;
+  }
+  .reshuffle-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-next-round {
+    width: 100%; padding: 15px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, #7c3aed, #3b0080);
+    color: white; font-size: 1rem; font-weight: 700; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(124,58,237,.4); transition: all .2s; margin-bottom: 10px;
+  }
+  .btn-next-round:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(124,58,237,.5); }
+  .btn-next-round:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+
+  .champion-banner {
+    background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+    color: #000; border-radius: 20px; padding: 32px; text-align: center;
+    margin-bottom: 24px; box-shadow: 0 8px 40px rgba(255,215,0,.5);
+    animation: popIn .6s cubic-bezier(.17,.67,.4,1.3);
+  }
+  .ch-trophy { font-size: 4rem; display: block; margin-bottom: 8px; }
+  .ch-team { font-size: 2rem; font-weight: 900; }
+  .ch-owner { font-size: 1rem; opacity: .65; margin-top: 4px; }
+  .ch-prize { font-size: 1.6rem; font-weight: 900; margin-top: 12px; }
+
+  .btn-back-results {
+    display: block; width: 100%; padding: 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    font-size: .9rem; font-weight: 600; cursor: pointer; transition: all .2s; margin-top: 12px;
+  }
+  .btn-back-results:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* tier colors */
+  .t1 { background: #FFD700; }
+  .t2 { background: #C0C0C0; }
+  .t3 { background: #cd7f32; }
+  .t4 { background: #4ade80; }
+  .t5 { background: #60a5fa; }
+  .t6 { background: #a78bfa; }
+  .t7 { background: #f97316; }
+  .t8 { background: #fb7185; }
+  .t9 { background: #94a3b8; }
+  .twc { background: var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     SCREEN 1: SETUP
+════════════════════════════════════════════════ -->
+<div id="setup" class="screen active">
+  <div class="app-header">
+    <h1>⚽ World Cup <span>2026</span> Draw</h1>
+    <p>48 teams · Tiered fairness · Worst → Best draw order</p>
+  </div>
+  <div class="setup-body">
+    <div class="card">
+      <h2>💰 Pot</h2>
+      <div class="pot-row">
+        <label>Entry per person</label>
+        <input type="number" id="potAmount" value="10" min="1" max="9999">
+        <span class="pot-total" id="potDisplay">Total: €100</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>👥 Players (2–16)</h2>
+      <div class="player-list" id="playerList"></div>
+      <button class="btn-add" id="btnAddPlayer">+ Add player</button>
+      <div class="error-msg" id="setupError"></div>
+    </div>
+    <button class="btn-primary" id="btnStartDraw">🎰 Start the Draw</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SCREEN 2: DRAW
+════════════════════════════════════════════════ -->
+<div id="draw" class="screen">
+  <div class="app-header">
+    <h1>⚽ Live Draw</h1>
+    <p id="drawProgress">0 / 50 teams drawn</p>
+  </div>
+  <div style="padding: 24px 0 40px;">
+    <div class="draw-queue" id="drawQueue" style="max-width:980px;margin:0 auto 20px;padding:0 16px;"></div>
+    <div class="draw-columns">
+      <!-- Left: ball + assignments -->
+      <div>
+        <div class="ball-stage">
+          <div class="ball" id="drawBall" onclick="handleBallClick()">
+            <div class="ball-text" id="ballText">TAP TO<br>DRAW</div>
+          </div>
+          <div class="reveal-label" id="revealLabel"></div>
+          <div class="batch-reveal" id="batchReveal"></div>
+        </div>
+        <button class="btn-draw" id="btnDraw" onclick="handleBallClick()">Draw Next Team</button>
+        <div class="assignments-grid" id="assignGrid" style="margin-top:20px;"></div>
+      </div>
+      <!-- Right: team list -->
+      <div class="team-list-panel">
+        <div class="tl-header">🏆 Bracket — Worst → Best</div>
+        <div class="tl-scroll" id="teamListPanel"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SCREEN 3: RESULTS
+════════════════════════════════════════════════ -->
+<div id="results" class="screen">
+  <div class="app-header">
+    <h1>🏆 Draw Complete!</h1>
+    <p>Good luck everyone — may the best team win</p>
+  </div>
+  <div class="results-body">
+    <div class="pot-banner">
+      <div class="label">Total Pot</div>
+      <div class="amount" id="finalPot">€100</div>
+    </div>
+    <div class="tier-legend">
+      <div class="tier-legend-item"><div class="tier-legend-dot t1"></div>Tier 1 (Favourites)</div>
+      <div class="tier-legend-item"><div class="tier-legend-dot t2"></div>Tier 2 (Contenders)</div>
+      <div class="tier-legend-item"><div class="tier-legend-dot t3"></div>Tier 3 (Dark Horses)</div>
+      <div class="tier-legend-item"><div class="tier-legend-dot t4"></div>Tier 4–6 (Qualifiers)</div>
+    </div>
+    <div class="result-cards" id="resultCards"></div>
+    <button class="btn-primary" style="margin-bottom:12px" onclick="downloadTracker()">⬇️ Download Tournament Tracker</button>
+    <button class="btn-restart" onclick="restart()">↩ Start a new draw</button>
+    <p class="share-note">Screenshot or print this page to share with everyone 📸</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SCREEN 4: TOURNAMENT TRACKER
+════════════════════════════════════════════════ -->
+<div id="tracker" class="screen">
+  <div class="app-header">
+    <h1>📊 Tournament Tracker</h1>
+    <p>Follow your teams through the tournament</p>
+  </div>
+  <div class="tracker-body">
+    <div class="phase-tabs" id="phaseTabs"></div>
+    <div class="tracker-leaderboard">
+      <div class="leaderboard-header">🏅 Leaderboard — Teams Still Alive</div>
+      <div id="lbRows"></div>
+    </div>
+    <div id="roundPanel"></div>
+    <button class="btn-back-results" onclick="showScreen('results')">← Back to Draw Results</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+// DATA: 2026 FIFA World Cup Teams
+// Tier 1 = strongest favourites, Tier 6 = weakest qualifiers
+// ════════════════════════════════════════════
+const TEAMS = [
+  // Tier 1 – Favourites (6 teams)
+  { name: "France",          flag: "🇫🇷", tier: 1 },
+  { name: "Brazil",          flag: "🇧🇷", tier: 1 },
+  { name: "England",         flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", tier: 1 },
+  { name: "Spain",           flag: "🇪🇸", tier: 1 },
+  { name: "Argentina",       flag: "🇦🇷", tier: 1 },
+  { name: "Germany",         flag: "🇩🇪", tier: 1 },
+
+  // Tier 2 – Contenders (6 teams)
+  { name: "Portugal",        flag: "🇵🇹", tier: 2 },
+  { name: "Netherlands",     flag: "🇳🇱", tier: 2 },
+  { name: "Belgium",         flag: "🇧🇪", tier: 2 },
+  { name: "Colombia",        flag: "🇨🇴", tier: 2 },
+  { name: "Uruguay",         flag: "🇺🇾", tier: 2 },
+  { name: "United States",   flag: "🇺🇸", tier: 2 },
+
+  // Tier 3 – Dark Horses (6 teams)
+  { name: "Mexico",          flag: "🇲🇽", tier: 3 },
+  { name: "Morocco",         flag: "🇲🇦", tier: 3 },
+  { name: "Japan",           flag: "🇯🇵", tier: 3 },
+  { name: "Croatia",         flag: "🇭🇷", tier: 3 },
+  { name: "Senegal",         flag: "🇸🇳", tier: 3 },
+  { name: "South Korea",     flag: "🇰🇷", tier: 3 },
+
+  // Tier 4 – Capable (6 teams)
+  { name: "Switzerland",     flag: "🇨🇭", tier: 4 },
+  { name: "Turkey",          flag: "🇹🇷", tier: 4 },
+  { name: "Ecuador",         flag: "🇪🇨", tier: 4 },
+  { name: "Canada",          flag: "🇨🇦", tier: 4 },
+  { name: "Australia",       flag: "🇦🇺", tier: 4 },
+  { name: "Austria",         flag: "🇦🇹", tier: 4 },
+
+  // Tier 5 – Solid (6 teams)
+  { name: "Norway",          flag: "🇳🇴", tier: 5 },
+  { name: "Sweden",          flag: "🇸🇪", tier: 5 },
+  { name: "Czechia",         flag: "🇨🇿", tier: 5 },
+  { name: "Egypt",           flag: "🇪🇬", tier: 5 },
+  { name: "Algeria",         flag: "🇩🇿", tier: 5 },
+  { name: "Ghana",           flag: "🇬🇭", tier: 5 },
+
+  // Tier 6 – Competitive (6 teams)
+  { name: "Scotland",        flag: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", tier: 6 },
+  { name: "South Africa",    flag: "🇿🇦", tier: 6 },
+  { name: "Bosnia & Herz.",  flag: "🇧🇦", tier: 6 },
+  { name: "Ivory Coast",     flag: "🇨🇮", tier: 6 },
+  { name: "Tunisia",         flag: "🇹🇳", tier: 6 },
+  { name: "Paraguay",        flag: "🇵🇾", tier: 6 },
+
+  // Tier 7 – Qualifiers (6 teams)
+  { name: "Iran",            flag: "🇮🇷", tier: 7 },
+  { name: "Saudi Arabia",    flag: "🇸🇦", tier: 7 },
+  { name: "New Zealand",     flag: "🇳🇿", tier: 7 },
+  { name: "Cape Verde",      flag: "🇨🇻", tier: 7 },
+  { name: "DR Congo",        flag: "🇨🇩", tier: 7 },
+  { name: "Uzbekistan",      flag: "🇺🇿", tier: 7 },
+
+  // Tier 8 – Underdogs (6 teams)
+  { name: "Qatar",           flag: "🇶🇦", tier: 8 },
+  { name: "Haiti",           flag: "🇭🇹", tier: 8 },
+  { name: "Curacao",         flag: "🇨🇼", tier: 8 },
+  { name: "Iraq",            flag: "🇮🇶", tier: 8 },
+  { name: "Jordan",          flag: "🇯🇴", tier: 8 },
+  { name: "Panama",          flag: "🇵🇦", tier: 8 },
+];
+
+// tier dot class map
+const TIER_CLASS = { 0:"twc", 1:"t1", 2:"t2", 3:"t3", 4:"t4", 5:"t5", 6:"t6", 7:"t7", 8:"t8" };
+const TIER_LABEL = { 0:"Wildcard", 1:"Tier 1", 2:"Tier 2", 3:"Tier 3", 4:"Tier 4", 5:"Tier 5", 6:"Tier 6", 7:"Tier 7", 8:"Tier 8" };
+
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+let players = [];
+let playerPhotos = {}; // name -> base64 dataURL
+let potAmount = 10;
+let drawOrder = [];    // player indices cycling
+let teamQueue = [];    // ordered list of teams to assign
+let assignMap = {};    // playerName -> [teams]
+let drawIdx = 0;
+let isDrawing = false;
+
+// ════════════════════════════════════════════
+// SETUP SCREEN
+// ════════════════════════════════════════════
+const defaultPlayers = ["Player 1", "Player 2", "Player 3", "Player 4", "Player 5", "Player 6", "Player 7", "Player 8", "Player 9", "Player 10"];
+
+function initSetup() {
+  const list = document.getElementById('playerList');
+  list.innerHTML = '';
+  defaultPlayers.slice(0, 6).forEach(name => addPlayerRow(name));
+  updatePotDisplay();
+}
+
+function addPlayerRow(value = '') {
+  const list = document.getElementById('playerList');
+  const row = document.createElement('div');
+  row.className = 'player-row';
+  row.innerHTML = `
+    <label class="avatar-upload" title="Add photo">
+      <span class="cam-icon">📷</span>
+      <input type="file" accept="image/*" onchange="handlePhotoUpload(this)">
+    </label>
+    <input type="text" placeholder="Player name" value="${value}" oninput="updatePotDisplay()" maxlength="20">
+    <button class="btn-remove" onclick="removePlayerRow(this)" title="Remove">✕</button>
+  `;
+  list.appendChild(row);
+  updatePotDisplay();
+}
+
+function handlePhotoUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    // store against the current name in the same row
+    const row = input.closest('.player-row');
+    const nameInput = row.querySelector('input[type=text]');
+    const name = nameInput.value.trim();
+    if (name) playerPhotos[name] = dataUrl;
+    // show preview in the avatar circle
+    const label = row.querySelector('.avatar-upload');
+    label.innerHTML = `<img src="${dataUrl}" alt=""><input type="file" accept="image/*" onchange="handlePhotoUpload(this)">`;
+    // re-bind name input so renaming updates the photo key
+    nameInput.dataset.prevName = name;
+  };
+  reader.readAsDataURL(file);
+}
+
+// When a player name is changed, migrate their photo key
+document.getElementById('playerList').addEventListener('input', e => {
+  if (e.target.type !== 'text') return;
+  const prev = e.target.dataset.prevName;
+  const next = e.target.value.trim();
+  if (prev && prev !== next && playerPhotos[prev]) {
+    playerPhotos[next] = playerPhotos[prev];
+    delete playerPhotos[prev];
+  }
+  e.target.dataset.prevName = next;
+});
+
+function removePlayerRow(btn) {
+  btn.parentElement.remove();
+  updatePotDisplay();
+}
+
+function updatePotDisplay() {
+  const count = getPlayerNames().length;
+  potAmount = parseInt(document.getElementById('potAmount').value) || 10;
+  document.getElementById('potDisplay').textContent = `Total: €${count * potAmount}`;
+}
+
+function getPlayerNames() {
+  return [...document.querySelectorAll('#playerList input')]
+    .map(i => i.value.trim())
+    .filter(Boolean);
+}
+
+document.getElementById('btnAddPlayer').onclick = () => {
+  const count = document.querySelectorAll('#playerList .player-row').length;
+  if (count < 16) addPlayerRow();
+};
+
+document.getElementById('potAmount').oninput = updatePotDisplay;
+
+document.getElementById('btnStartDraw').onclick = () => {
+  const names = getPlayerNames();
+  const err = document.getElementById('setupError');
+  if (names.length < 2) { err.textContent = 'Please add at least 2 players.'; return; }
+  if (names.length > 16) { err.textContent = 'Maximum 16 players.'; return; }
+  const unique = new Set(names);
+  if (unique.size !== names.length) { err.textContent = 'Player names must be unique.'; return; }
+  err.textContent = '';
+  players = names;
+  // Sync any photo keys by current name values
+  [...document.querySelectorAll('#playerList .player-row')].forEach(row => {
+    const nameInput = row.querySelector('input[type=text]');
+    const img = row.querySelector('.avatar-upload img');
+    const name = nameInput.value.trim();
+    if (img && name) playerPhotos[name] = img.src;
+  });
+  potAmount = parseInt(document.getElementById('potAmount').value) || 10;
+  setupDraw();
+};
+
+// ════════════════════════════════════════════
+// DRAW LOGIC
+// ════════════════════════════════════════════
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildTeamQueue(numPlayers) {
+  const byTier = {};
+  for (let t = 1; t <= 8; t++) byTier[t] = shuffle([...TEAMS.filter(team => team.tier === t)]);
+
+  // Build tier 1→8 so the partial last round (the "extra" teams) falls in tier 8 not tier 1.
+  // Players who get one more team than others will receive a weak team, not a strong one.
+  const orderedTeams = [];
+  for (let t = 1; t <= 8; t++) orderedTeams.push(...byTier[t]);
+
+  // Distribute round-robin with a freshly shuffled player order each round
+  const result = [];
+  let teamCursor = 0;
+  while (teamCursor < orderedTeams.length) {
+    const playerOrder = shuffle([...Array(numPlayers).keys()]);
+    const roundTeams = orderedTeams.slice(teamCursor, teamCursor + numPlayers);
+    for (let i = 0; i < roundTeams.length; i++) {
+      result.push({ playerIdx: playerOrder[i], team: roundTeams[i] });
+    }
+    teamCursor += numPlayers;
+  }
+
+  // Sort reveal order: tier 8 first (weakest) → tier 1 last (strongest).
+  // Assignments are already fixed above — this only changes the order teams are revealed.
+  result.sort((a, b) => b.team.tier - a.team.tier);
+
+  return result;
+}
+
+function setupDraw() {
+  assignMap = {};
+  players.forEach(p => assignMap[p] = []);
+
+  teamQueue = buildTeamQueue(players.length);
+  drawIdx = 0;
+
+  renderDrawQueue();
+  renderAssignGrid();
+  renderTeamList(null);
+  updateDrawProgress();
+  document.getElementById('revealLabel').textContent = '';
+  document.getElementById('batchReveal').innerHTML = '';
+  const ball = document.getElementById('drawBall');
+  ball.classList.remove('spinning', 'reveal');
+  document.getElementById('ballText').textContent = 'TAP TO\nDRAW';
+  const firstBatch = Math.min(getBatchSize(), teamQueue.length);
+  const btnDrawEl = document.getElementById('btnDraw');
+  btnDrawEl.disabled = false;
+  btnDrawEl.textContent = firstBatch > 1 ? `Draw Next ${firstBatch} Teams` : 'Draw Next Team';
+
+  showScreen('draw');
+}
+
+function renderDrawQueue() {
+  const container = document.getElementById('drawQueue');
+  container.innerHTML = '';
+  // Show current player being drawn for
+  const currentEntry = teamQueue[drawIdx];
+  const currentPlayer = currentEntry ? players[currentEntry.playerIdx] : null;
+
+  // Show all players with status
+  players.forEach((name, idx) => {
+    const chip = document.createElement('div');
+    chip.className = 'queue-chip';
+    chip.id = `chip-${idx}`;
+    const count = assignMap[name].length;
+    const photo = playerPhotos[name];
+    const avatarHtml = photo ? `<img class="chip-avatar" src="${photo}" alt="">` : '';
+    chip.innerHTML = `${avatarHtml}${name} (${count})`;
+    if (currentPlayer === name) chip.classList.add('current');
+    container.appendChild(chip);
+  });
+}
+
+function renderAssignGrid() {
+  const grid = document.getElementById('assignGrid');
+  grid.innerHTML = '';
+  players.forEach(name => {
+    const card = document.createElement('div');
+    card.className = 'assign-card';
+    card.id = `acard-${name.replace(/\s/g,'_')}`;
+    const teamsHtml = assignMap[name].map(t =>
+      `<div class="team-pill">
+        <span class="flag">${t.flag}</span>
+        <span>${t.name}</span>
+        <span class="tier-dot ${TIER_CLASS[t.tier]}"></span>
+      </div>`
+    ).join('');
+    const photo = playerPhotos[name];
+    const avatarHtml = photo
+      ? `<img class="assign-avatar" src="${photo}" alt="${name}">`
+      : '';
+    card.innerHTML = `
+      <div class="assign-name" style="display:flex;align-items:center">${avatarHtml}${name}</div>
+      <div class="assign-teams">${teamsHtml || '<span style="color:var(--muted);font-size:.8rem">Waiting...</span>'}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+const TIER_NAMES = {
+  8: 'Tier 8 — Underdogs', 7: 'Tier 7', 6: 'Tier 6', 5: 'Tier 5',
+  4: 'Tier 4', 3: 'Tier 3 — Dark Horses', 2: 'Tier 2 — Contenders',
+  1: 'Tier 1 — Favourites', 0: 'Wildcards ⭐'
+};
+
+function renderTeamList(lastAssignedTeam) {
+  const container = document.getElementById('teamListPanel');
+  if (!container) return;
+
+  // Build reverse map: teamName → playerName
+  const assigned = {};
+  players.forEach(name => (assignMap[name] || []).forEach(t => { assigned[t.name] = name; }));
+
+  container.innerHTML = '';
+  // Show tiers 8→1 then wildcards (matches draw order)
+  [8,7,6,5,4,3,2,1].forEach(tier => {
+    const teams = TEAMS.filter(t => t.tier === tier);
+    const drawnCount = teams.filter(t => assigned[t.name]).length;
+
+    const section = document.createElement('div');
+    section.className = 'tl-section';
+
+    const teamsHtml = teams.map(team => {
+      const player = assigned[team.name];
+      const photo = player ? playerPhotos[player] : null;
+      const photoHtml = photo ? `<img class="tl-player-img" src="${photo}">` : '';
+      const isJustDrawn = lastAssignedTeam && lastAssignedTeam.name === team.name;
+      return `<div class="tl-team${player ? ' drawn' : ''}${isJustDrawn ? ' just-drawn' : ''}">
+        <span class="tl-flag">${team.flag}</span>
+        <span class="tl-name">${team.name}</span>
+        ${player ? `<span class="tl-player">${photoHtml}${player}</span>` : ''}
+      </div>`;
+    }).join('');
+
+    section.innerHTML = `
+      <div class="tl-tier-header">
+        <span class="tier-dot ${TIER_CLASS[tier]}" style="width:8px;height:8px;border-radius:50%;flex-shrink:0"></span>
+        ${TIER_NAMES[tier]}
+        <span class="tl-count">${drawnCount}/${teams.length}</span>
+      </div>
+      ${teamsHtml}
+    `;
+    container.appendChild(section);
+  });
+
+  // Auto-scroll to the just-drawn team
+  if (lastAssignedTeam) {
+    const justDrawnEl = container.querySelector('.just-drawn');
+    if (justDrawnEl) justDrawnEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+function updateDrawProgress() {
+  const total = teamQueue.length;
+  const done = drawIdx;
+  document.getElementById('drawProgress').textContent = `${done} / ${total} teams drawn`;
+}
+
+// Returns how many teams to reveal in one click based on the tier at drawIdx
+function getBatchSize(overrideTier) {
+  const tier = overrideTier !== undefined ? overrideTier : (teamQueue[drawIdx] ? teamQueue[drawIdx].team.tier : 1);
+  if (tier === 8) return 3;
+  if (tier === 7) return 3;
+  if (tier === 6) return 2;
+  return 1;
+}
+
+function handleBallClick() {
+  if (isDrawing || drawIdx >= teamQueue.length) return;
+  isDrawing = true;
+
+  const batchSize = Math.min(getBatchSize(), teamQueue.length - drawIdx);
+  const entries = teamQueue.slice(drawIdx, drawIdx + batchSize);
+  const firstEntry = entries[0];
+  const playerName = players[firstEntry.playerIdx];
+  const team = firstEntry.team;
+
+  const ball = document.getElementById('drawBall');
+  const ballText = document.getElementById('ballText');
+  const revealLabel = document.getElementById('revealLabel');
+  const btnDraw = document.getElementById('btnDraw');
+  const batchReveal = document.getElementById('batchReveal');
+
+  btnDraw.disabled = true;
+  revealLabel.textContent = '';
+  batchReveal.innerHTML = '';
+
+  // Spin animation
+  ball.classList.remove('reveal');
+  ball.classList.add('spinning');
+  ballText.textContent = '...';
+
+  setTimeout(() => {
+    ball.classList.remove('spinning');
+    ball.classList.add('reveal');
+    ballText.textContent = team.flag + '\n' + team.name;
+    ballText.style.whiteSpace = 'pre-line';
+
+    revealLabel.innerHTML = `<span class="reveal-flag">${team.flag}</span>${team.name} → ${playerName}`;
+
+    // Assign all entries in the batch
+    entries.forEach(entry => {
+      const pName = players[entry.playerIdx];
+      assignMap[pName].push(entry.team);
+    });
+    drawIdx += batchSize;
+
+    // Cascade extra cards below ball for batch draws
+    if (batchSize > 1) {
+      entries.slice(1).forEach((entry, i) => {
+        const pName = players[entry.playerIdx];
+        const card = document.createElement('div');
+        card.className = 'batch-card';
+        card.style.animationDelay = `${(i + 1) * 180}ms`;
+        card.innerHTML = `<span class="batch-flag">${entry.team.flag}</span>${entry.team.name}<span class="batch-arrow">→</span>${pName}`;
+        batchReveal.appendChild(card);
+      });
+    }
+
+    // Update cards and team list
+    renderAssignGrid();
+    renderTeamList(team);
+
+    // Highlight all updated player cards
+    entries.forEach(entry => {
+      const pName = players[entry.playerIdx];
+      const cardEl = document.getElementById(`acard-${pName.replace(/\s/g,'_')}`);
+      if (cardEl) {
+        cardEl.classList.add('just-got');
+        setTimeout(() => cardEl.classList.remove('just-got'), 1000);
+      }
+    });
+
+    renderDrawQueue();
+    updateDrawProgress();
+
+    if (drawIdx >= teamQueue.length) {
+      btnDraw.textContent = '🏁 View Final Results';
+      btnDraw.disabled = false;
+      btnDraw.onclick = showResults;
+    } else {
+      const nextBatch = Math.min(getBatchSize(), teamQueue.length - drawIdx);
+      btnDraw.textContent = nextBatch > 1 ? `Draw Next ${nextBatch} Teams` : 'Draw Next Team';
+      setTimeout(() => {
+        btnDraw.disabled = false;
+        isDrawing = false;
+      }, 400);
+    }
+  }, 600 + Math.random() * 400);
+}
+
+// ════════════════════════════════════════════
+// RESULTS SCREEN
+// ════════════════════════════════════════════
+function showResults() {
+  const total = players.length * potAmount;
+  document.getElementById('finalPot').textContent = `€${total}`;
+
+  const container = document.getElementById('resultCards');
+  container.innerHTML = '';
+
+  players.forEach(name => {
+    const teams = assignMap[name];
+    const avgTier = teams.filter(t=>t.tier>0).reduce((a,t)=>a+t.tier,0) / (teams.filter(t=>t.tier>0).length || 1);
+    const tierLabel = avgTier <= 2 ? '🌟 Strong draw' : avgTier <= 4 ? '⚡ Balanced draw' : '🎲 Underdog draw';
+
+    const teamsHtml = teams.map(t => `
+      <div class="result-team ${t.tier===0?'wildcard':''}">
+        <span class="flag">${t.flag}</span>
+        <div>
+          <div class="tname">${t.name}</div>
+          <div class="strength">${TIER_LABEL[t.tier]}</div>
+        </div>
+        <span class="tier-dot ${TIER_CLASS[t.tier]}" style="margin-left:auto"></span>
+      </div>
+    `).join('');
+
+    const initials = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const photo = playerPhotos[name];
+    const avatarHtml = photo
+      ? `<img class="avatar-img" src="${photo}" alt="${name}">`
+      : `<div class="player-avatar">${initials}</div>`;
+
+    container.innerHTML += `
+      <div class="result-card">
+        <div class="result-card-header">
+          ${avatarHtml}
+          <div class="player-info">
+            <div class="name">${name}</div>
+            <div class="meta">${teams.length} teams · Entry: €${potAmount}</div>
+          </div>
+          <div class="player-odds">${tierLabel}</div>
+        </div>
+        <div class="result-teams">${teamsHtml}</div>
+      </div>
+    `;
+  });
+
+  showScreen('results');
+}
+
+// ════════════════════════════════════════════
+// UTILITIES
+// ════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function restart() {
+  document.getElementById('btnDraw').onclick = handleBallClick;
+  document.getElementById('btnDraw').textContent = 'Draw Next Team';
+  playerPhotos = {};
+  initSetup();
+  showScreen('setup');
+}
+
+// ════════════════════════════════════════════
+// TRACKER FILE DOWNLOAD
+// ════════════════════════════════════════════
+function downloadTracker() {
+  const data = { players, potAmount, assignMap, playerPhotos };
+  const html = buildTrackerHTML(data);
+  const blob = new Blob([html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'WC2026_Tracker.html';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function buildTrackerHTML(data) {
+  const dataJson = JSON.stringify(data).replace(/<\/script>/gi, '<\\/script>');
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WC 2026 Tournament Tracker</title>
+<style>
+:root{--gold:#FFD700;--gold-dark:#C8A600;--green:#00843D;--bg:#0a0f1e;--surface:#141929;--surface2:#1e2640;--text:#f0f4ff;--muted:#8a96b8;--border:#2a3358;--accent:#3b82f6;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.app-header{background:linear-gradient(135deg,#1a0038,#3b0080);padding:20px 24px;text-align:center;position:relative;overflow:hidden;}
+.app-header::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 20px,rgba(255,255,255,.03) 20px,rgba(255,255,255,.03) 40px);}
+.app-header h1{font-size:1.8rem;font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.5);position:relative;}
+.app-header h1 span{color:var(--gold);}
+.app-header p{color:rgba(255,255,255,.75);font-size:.9rem;margin-top:4px;position:relative;}
+.tracker-body{max-width:800px;margin:0 auto;padding:20px 16px 60px;}
+.phase-tabs{display:flex;gap:4px;margin-bottom:20px;overflow-x:auto;padding-bottom:4px;}
+.phase-tab{flex-shrink:0;padding:8px 14px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.phase-tab.active{background:#3b0080;border-color:#7c3aed;color:white;}
+.phase-tab.done{color:var(--green);border-color:var(--green);}
+.phase-tab:disabled{opacity:.3;cursor:not-allowed;}
+.tracker-leaderboard{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:20px;}
+.leaderboard-header{padding:14px 18px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:.85rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:1px;}
+.leaderboard-row{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);}
+.leaderboard-row:last-child{border-bottom:none;}
+.leaderboard-row.lb-out{opacity:.35;}
+.lb-rank{font-size:1rem;font-weight:800;width:26px;text-align:center;flex-shrink:0;}
+.lb-av{width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;}
+.lb-av-init{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.72rem;flex-shrink:0;}
+.lb-name{flex:1;font-weight:600;}
+.lb-status{font-size:.8rem;color:var(--muted);white-space:nowrap;}
+.lb-bar-wrap{width:70px;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;flex-shrink:0;}
+.lb-bar{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--green),#4ade80);transition:width .5s;}
+.round-title{font-size:1.2rem;font-weight:800;margin-bottom:4px;}
+.round-subtitle{color:var(--muted);font-size:.85rem;margin-bottom:16px;}
+.group-progress{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:14px;}
+.gp-text{flex:1;font-size:.9rem;} .gp-text strong{color:var(--gold);}
+.gp-bar-wrap{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+.gp-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,#ff6b35,#ff4444);transition:width .4s;}
+.group-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px;}
+.group-team-card{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;transition:all .2s;user-select:none;}
+.group-team-card:hover{border-color:var(--accent);}
+.group-team-card.eliminated{opacity:.4;background:var(--surface2);border-color:#ff4444;}
+.group-team-card.done-round{cursor:default;}
+.gtc-flag{font-size:1.4rem;display:block;margin-bottom:4px;}
+.gtc-name{font-size:.82rem;font-weight:700;margin-bottom:4px;}
+.gtc-owner{font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:4px;}
+.gtc-owner-img{width:16px;height:16px;border-radius:50%;object-fit:cover;}
+.elim-badge{font-size:.6rem;background:#ff4444;color:white;border-radius:3px;padding:1px 4px;font-weight:800;}
+.matchups-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+.matchup-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.matchup-teams{display:grid;grid-template-columns:1fr 32px 1fr;align-items:center;padding:12px;gap:8px;}
+.matchup-vs{font-size:.75rem;font-weight:800;color:var(--muted);text-align:center;}
+.matchup-team{padding:10px;border-radius:10px;cursor:pointer;transition:all .2s;border:2px solid transparent;display:flex;flex-direction:column;gap:3px;}
+.matchup-team:hover{border-color:var(--accent);background:var(--surface2);}
+.matchup-team.winner{border-color:var(--gold);background:rgba(255,215,0,.08);}
+.matchup-team.loser{opacity:.3;cursor:default;}
+.matchup-team.loser:hover{border-color:transparent;background:transparent;}
+.matchup-team.done-round{cursor:default;} .matchup-team.done-round:hover{border-color:transparent;background:transparent;}
+.matchup-team.done-round.winner:hover{border-color:var(--gold);background:rgba(255,215,0,.08);}
+.mt-flag{font-size:1.2rem;} .mt-name{font-size:.82rem;font-weight:700;}
+.mt-owner{font-size:.7rem;color:var(--muted);display:flex;align-items:center;gap:3px;}
+.mt-owner-img{width:14px;height:14px;border-radius:50%;object-fit:cover;}
+.mt-won-label{font-size:.65rem;color:var(--gold);font-weight:800;}
+.bye-card{padding:14px 16px;color:var(--muted);font-size:.85rem;}
+.reshuffle-btn{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.8rem;cursor:pointer;transition:all .2s;margin-bottom:14px;}
+.reshuffle-btn:hover{border-color:var(--accent);color:var(--accent);}
+.btn-next-round{width:100%;padding:15px;border-radius:14px;border:none;background:linear-gradient(135deg,#7c3aed,#3b0080);color:white;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(124,58,237,.4);transition:all .2s;margin-bottom:10px;}
+.btn-next-round:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(124,58,237,.5);}
+.btn-next-round:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+.champion-banner{background:linear-gradient(135deg,var(--gold-dark),var(--gold));color:#000;border-radius:20px;padding:32px;text-align:center;margin-bottom:24px;box-shadow:0 8px 40px rgba(255,215,0,.5);animation:popIn .6s cubic-bezier(.17,.67,.4,1.3);}
+.ch-trophy{font-size:4rem;display:block;margin-bottom:8px;}
+.ch-team{font-size:2rem;font-weight:900;}
+.ch-owner{font-size:1rem;opacity:.65;margin-top:4px;}
+.ch-prize{font-size:1.6rem;font-weight:900;margin-top:12px;}
+.save-badge{position:fixed;bottom:16px;right:16px;background:var(--green);color:white;border-radius:20px;padding:8px 16px;font-size:.8rem;font-weight:700;opacity:0;transition:opacity .4s;pointer-events:none;}
+.save-badge.show{opacity:1;}
+.reset-btn{display:block;width:100%;padding:12px;border-radius:12px;border:1px solid #ff4444;background:transparent;color:#ff4444;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;margin-top:16px;}
+.reset-btn:hover{background:#ff4444;color:white;}
+@keyframes popIn{0%{transform:scale(.5);opacity:0;}60%{transform:scale(1.15);}100%{transform:scale(1);opacity:1;}}
+</style>
+</head>
+<body>
+<div class="app-header">
+  <h1>⚽ WC <span>2026</span> Tracker</h1>
+  <p id="headerSub">Tournament in progress</p>
+</div>
+<div class="tracker-body">
+  <div class="phase-tabs" id="phaseTabs"></div>
+  <div class="tracker-leaderboard">
+    <div class="leaderboard-header">🏅 Leaderboard — Teams Still Alive</div>
+    <div id="lbRows"></div>
+  </div>
+  <div id="roundPanel"></div>
+  <button class="reset-btn" onclick="confirmReset()">↺ Reset all tracker progress</button>
+</div>
+<div class="save-badge" id="saveBadge">✓ Saved</div>
+<script>
+const DRAW = ${dataJson};
+
+const ROUNDS=['group','r32','r16','qf','sf','final'];
+const ROUND_LABELS={group:'Group Stage',r32:'Round of 32',r16:'Round of 16',qf:'Quarter-Finals',sf:'Semi-Finals',final:'The Final'};
+const GROUP_ELIMINATIONS=16;
+const STORAGE_KEY='wc2026_tracker_v1';
+
+let { players, potAmount, assignMap, playerPhotos } = DRAW;
+
+let trackerRound='group';
+let trackerStatus={};
+let knockoutMatchups={};
+let completedRounds=new Set();
+
+// ── Persistence ──────────────────────────────
+function saveState() {
+  const serialisedMatchups={};
+  Object.keys(knockoutMatchups).forEach(r=>{
+    serialisedMatchups[r]=knockoutMatchups[r].map(p=>({a:p.a,b:p.b,winner:p.winner,bye:p.bye}));
+  });
+  const state={trackerRound,trackerStatus,completedRounds:[...completedRounds],matchups:serialisedMatchups};
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){}
+  flashSave();
+}
+
+function loadState() {
+  try {
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw) return false;
+    const s=JSON.parse(raw);
+    trackerRound=s.trackerRound||'group';
+    trackerStatus=s.trackerStatus||{};
+    completedRounds=new Set(s.completedRounds||[]);
+    // Reconstruct matchups with full team objects
+    const allTeams=getAllTrackerTeams();
+    const teamByName={};
+    allTeams.forEach(({team,playerName})=>{teamByName[team.name]={team,playerName};});
+    knockoutMatchups={};
+    Object.keys(s.matchups||{}).forEach(r=>{
+      knockoutMatchups[r]=(s.matchups[r]||[]).map(p=>{
+        const A=p.a?teamByName[p.a]:null;
+        const B=p.b?teamByName[p.b]:null;
+        return {a:p.a,b:p.b,teamA:A?A.team:null,teamB:B?B.team:null,playerA:A?A.playerName:'',playerB:B?B.playerName:'',winner:p.winner,bye:p.bye};
+      });
+    });
+    return true;
+  } catch(e){ return false; }
+}
+
+function flashSave() {
+  const badge=document.getElementById('saveBadge');
+  badge.classList.add('show');
+  setTimeout(()=>badge.classList.remove('show'),1800);
+}
+
+function confirmReset() {
+  if(confirm('Reset all tournament progress? This cannot be undone.')) {
+    localStorage.removeItem(STORAGE_KEY);
+    initTracker();
+  }
+}
+
+// ── Data helpers ──────────────────────────────
+function getAllTrackerTeams(){
+  const out=[];
+  players.forEach(name=>(assignMap[name]||[]).forEach(team=>out.push({team,playerName:name})));
+  return out;
+}
+function getActiveTeams(){return getAllTrackerTeams().filter(({team})=>trackerStatus[team.name]==='active');}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+
+// ── Init ──────────────────────────────────────
+function initTracker(){
+  trackerStatus={};trackerRound='group';knockoutMatchups={};completedRounds=new Set();
+  getAllTrackerTeams().forEach(({team})=>{trackerStatus[team.name]='active';});
+  renderTracker();
+}
+
+// ── Render ────────────────────────────────────
+function renderTracker(){renderPhaseTabs();renderLeaderboard();renderRoundPanel();}
+
+function renderPhaseTabs(){
+  const c=document.getElementById('phaseTabs');c.innerHTML='';
+  const ci=ROUNDS.indexOf(trackerRound);
+  ROUNDS.forEach((r,i)=>{
+    const btn=document.createElement('button');btn.className='phase-tab';
+    btn.textContent=ROUND_LABELS[r];
+    if(r===trackerRound)btn.classList.add('active');
+    else if(completedRounds.has(r))btn.classList.add('done');
+    if(i>ci)btn.disabled=true;
+    else btn.onclick=()=>{trackerRound=r;renderTracker();};
+    c.appendChild(btn);
+  });
+}
+
+function renderLeaderboard(){
+  const c=document.getElementById('lbRows');c.innerHTML='';
+  const maxT=Math.max(...players.map(n=>(assignMap[n]||[]).length),1);
+  const rows=players.map(name=>{
+    const teams=assignMap[name]||[];
+    const alive=teams.filter(t=>trackerStatus[t.name]==='active').length;
+    const isChamp=teams.some(t=>trackerStatus[t.name]==='champion');
+    return{name,alive,isChamp,total:teams.length};
+  }).sort((a,b)=>a.isChamp!==b.isChamp?a.isChamp?-1:1:b.alive-a.alive);
+  rows.forEach((r,i)=>{
+    const photo=playerPhotos[r.name];
+    const initials=r.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const avHtml=photo?\`<img class="lb-av" src="\${photo}" alt="\${r.name}">\`:\`<div class="lb-av-init">\${initials}</div>\`;
+    const rank=r.isChamp?'🏆':i===0?'🥇':i===1?'🥈':i===2?'🥉':\`\${i+1}.\`;
+    const st=r.isChamp?'🏆 Champion!':\`\${r.alive} team\${r.alive!==1?'s':''} alive\`;
+    const pct=(r.alive/maxT)*100;
+    const div=document.createElement('div');
+    div.className='leaderboard-row'+(r.alive===0&&!r.isChamp?' lb-out':'');
+    div.innerHTML=\`<div class="lb-rank">\${rank}</div>\${avHtml}<div class="lb-name">\${r.name}</div><div class="lb-status">\${st}</div><div class="lb-bar-wrap"><div class="lb-bar" style="width:\${pct}%"></div></div>\`;
+    c.appendChild(div);
+  });
+  // Update header subtitle
+  const champEntry=Object.entries(trackerStatus).find(([,v])=>v==='champion');
+  if(champEntry){
+    document.getElementById('headerSub').textContent='🏆 We have a champion!';
+  } else {
+    const active=Object.values(trackerStatus).filter(v=>v==='active').length;
+    document.getElementById('headerSub').textContent=\`\${active} teams remaining\`;
+  }
+}
+
+function renderRoundPanel(){
+  const panel=document.getElementById('roundPanel');panel.innerHTML='';
+  if(trackerRound==='group')renderGroupStage(panel);
+  else renderKnockoutRound(panel,trackerRound);
+}
+
+// ── Group stage ───────────────────────────────
+function renderGroupStage(panel){
+  const all=getAllTrackerTeams();
+  const elimCount=all.filter(({team})=>trackerStatus[team.name]==='eliminated').length;
+  const pct=Math.min((elimCount/GROUP_ELIMINATIONS)*100,100);
+  const canAdvance=elimCount>=GROUP_ELIMINATIONS;
+  const isDone=completedRounds.has('group');
+  const wrap=document.createElement('div');
+  wrap.innerHTML=\`
+    <div class="round-title">⚽ Group Stage</div>
+    <div class="round-subtitle">\${isDone?'Group stage complete — 32 teams advanced.':\`Tap a team to mark them eliminated. \${GROUP_ELIMINATIONS-elimCount} more needed.\`}</div>
+    <div class="group-progress">
+      <div class="gp-text">Eliminated: <strong>\${elimCount} / \${GROUP_ELIMINATIONS}</strong></div>
+      <div class="gp-bar-wrap"><div class="gp-bar" style="width:\${pct}%"></div></div>
+    </div>
+    <div class="group-grid" id="groupGrid"></div>
+    \${!isDone?\`<button class="btn-next-round" id="btnAdvGrp" \${canAdvance?'':'disabled'}>Proceed to Round of 32 →</button>\`:''}
+  \`;
+  panel.appendChild(wrap);
+  if(!isDone&&canAdvance){document.getElementById('btnAdvGrp').onclick=advanceFromGroups;}
+  const grid=document.getElementById('groupGrid');
+  all.forEach(({team,playerName})=>{
+    const isElim=trackerStatus[team.name]==='eliminated';
+    const photo=playerPhotos[playerName];
+    const ownerImg=photo?\`<img class="gtc-owner-img" src="\${photo}">\`:'';
+    const card=document.createElement('div');
+    card.className='group-team-card'+(isElim?' eliminated':'')+(isDone?' done-round':'');
+    card.innerHTML=\`<span class="gtc-flag">\${team.flag}</span><div class="gtc-name">\${team.name}</div><div class="gtc-owner">\${ownerImg}\${playerName}\${isElim?' <span class="elim-badge">OUT</span>':''}</div>\`;
+    if(!isDone)card.onclick=()=>{trackerStatus[team.name]=isElim?'active':'eliminated';saveState();renderTracker();};
+    grid.appendChild(card);
+  });
+}
+
+function advanceFromGroups(){completedRounds.add('group');trackerRound='r32';buildMatchups('r32');saveState();renderTracker();}
+
+// ── Knockout ──────────────────────────────────
+function buildMatchups(round){
+  const active=shuffle([...getActiveTeams()]);const pairs=[];
+  for(let i=0;i+1<active.length;i+=2){
+    const A=active[i],B=active[i+1];
+    pairs.push({a:A.team.name,b:B.team.name,teamA:A.team,teamB:B.team,playerA:A.playerName,playerB:B.playerName,winner:null,bye:false});
+  }
+  if(active.length%2!==0){const bye=active[active.length-1];pairs.push({a:bye.team.name,b:null,teamA:bye.team,teamB:null,playerA:bye.playerName,playerB:null,winner:bye.team.name,bye:true});}
+  knockoutMatchups[round]=pairs;
+}
+
+function renderKnockoutRound(panel,round){
+  if(!knockoutMatchups[round])buildMatchups(round);
+  const pairs=knockoutMatchups[round];
+  const isDone=completedRounds.has(round);
+  const allPicked=pairs.every(p=>p.winner!==null);
+  const isFinal=round==='final';
+  const nextRound=ROUNDS[ROUNDS.indexOf(round)+1];
+  if(isFinal&&isDone){
+    const champName=Object.keys(trackerStatus).find(k=>trackerStatus[k]==='champion');
+    if(champName){
+      const entry=getAllTrackerTeams().find(({team})=>team.name===champName);
+      if(entry){
+        const banner=document.createElement('div');banner.className='champion-banner';
+        banner.innerHTML=\`<span class="ch-trophy">🏆</span><div class="ch-team">\${entry.team.flag} \${entry.team.name}</div><div class="ch-owner">owned by \${entry.playerName}</div><div class="ch-prize">Wins €\${players.length*potAmount}!</div>\`;
+        panel.appendChild(banner);
+      }
+    }
+  }
+  const wrap=document.createElement('div');
+  wrap.innerHTML=\`
+    <div class="round-title">\${isFinal?'🏆':'⚡'} \${ROUND_LABELS[round]}</div>
+    <div class="round-subtitle">\${isDone?'Round complete.':'Tap the winning team in each match.'}</div>
+    \${!isDone?\`<button class="reshuffle-btn" id="btnReshuffle">🔀 Re-randomise matchups</button>\`:''}
+    <div class="matchups-grid" id="matchupsGrid"></div>
+    \${allPicked&&!isDone&&!isFinal?\`<button class="btn-next-round" id="btnNext">Proceed to \${ROUND_LABELS[nextRound]} →</button>\`:''}
+    \${allPicked&&!isDone&&isFinal?\`<button class="btn-next-round" id="btnChamp">🏆 Crown the Champion!</button>\`:''}
+  \`;
+  panel.appendChild(wrap);
+  const reshBtn=document.getElementById('btnReshuffle');
+  if(reshBtn)reshBtn.onclick=()=>{buildMatchups(round);saveState();renderTracker();};
+  const nxtBtn=document.getElementById('btnNext');
+  if(nxtBtn)nxtBtn.onclick=()=>advanceKnockout(round);
+  const chBtn=document.getElementById('btnChamp');
+  if(chBtn)chBtn.onclick=()=>crownChampion(round);
+  const grid=document.getElementById('matchupsGrid');
+  pairs.forEach((pair,idx)=>{
+    const card=document.createElement('div');card.className='matchup-card';
+    if(pair.bye){card.innerHTML=\`<div class="bye-card">⚡ \${pair.teamA.flag} <strong>\${pair.teamA.name}</strong> (\${pair.playerA}) — advances with a bye</div>\`;grid.appendChild(card);return;}
+    const winA=pair.winner===pair.a,winB=pair.winner===pair.b,decided=pair.winner!==null;
+    const photoA=playerPhotos[pair.playerA],photoB=pair.playerB?playerPhotos[pair.playerB]:null;
+    const oAImg=photoA?\`<img class="mt-owner-img" src="\${photoA}">\`:'';
+    const oBImg=photoB?\`<img class="mt-owner-img" src="\${photoB}">\`:'';
+    const doneClass=isDone?' done-round':'';
+    card.innerHTML=\`
+      <div class="matchup-teams">
+        <div class="matchup-team\${winA?' winner':decided?' loser':''}\${doneClass}" data-round="\${round}" data-idx="\${idx}" data-side="a">
+          <span class="mt-flag">\${pair.teamA.flag}</span>
+          <div class="mt-name">\${pair.teamA.name}</div>
+          <div class="mt-owner">\${oAImg}\${pair.playerA}</div>
+          \${winA?'<div class="mt-won-label">✓ WINNER</div>':''}
+        </div>
+        <div class="matchup-vs">VS</div>
+        <div class="matchup-team\${winB?' winner':decided?' loser':''}\${doneClass}" data-round="\${round}" data-idx="\${idx}" data-side="b">
+          <span class="mt-flag">\${pair.teamB?pair.teamB.flag:''}</span>
+          <div class="mt-name">\${pair.teamB?pair.teamB.name:'TBD'}</div>
+          <div class="mt-owner">\${oBImg}\${pair.playerB||''}</div>
+          \${winB?'<div class="mt-won-label">✓ WINNER</div>':''}
+        </div>
+      </div>\`;
+    grid.appendChild(card);
+  });
+  if(!isDone){
+    grid.addEventListener('click',e=>{
+      const t=e.target.closest('.matchup-team');if(!t)return;
+      const r=t.dataset.round,i=parseInt(t.dataset.idx),s=t.dataset.side;
+      const pair=knockoutMatchups[r][i];if(!pair)return;
+      const wk=s==='a'?pair.a:pair.b;
+      pair.winner=pair.winner===wk?null:wk;
+      saveState();renderTracker();
+    });
+  }
+}
+
+function advanceKnockout(round){
+  knockoutMatchups[round].forEach(pair=>{if(pair.bye||!pair.winner)return;const lk=pair.winner===pair.a?pair.b:pair.a;if(lk)trackerStatus[lk]='eliminated';});
+  completedRounds.add(round);
+  const next=ROUNDS[ROUNDS.indexOf(round)+1];
+  trackerRound=next;buildMatchups(next);saveState();renderTracker();
+}
+
+function crownChampion(round){
+  knockoutMatchups[round].forEach(pair=>{if(!pair.winner)return;trackerStatus[pair.winner]='champion';const lk=pair.winner===pair.a?pair.b:pair.a;if(lk)trackerStatus[lk]='eliminated';});
+  completedRounds.add(round);saveState();renderTracker();
+}
+
+// ── Boot ──────────────────────────────────────
+if(!loadState()) initTracker();
+else renderTracker();
+<\/script>
+</body>
+</html>`;
+}
+
+// ════════════════════════════════════════════
+// TOURNAMENT TRACKER
+// ════════════════════════════════════════════
+const ROUNDS = ['group','r32','r16','qf','sf','final'];
+const ROUND_LABELS = {
+  group:'Group Stage', r32:'Round of 32', r16:'Round of 16',
+  qf:'Quarter-Finals', sf:'Semi-Finals', final:'The Final'
+};
+const GROUP_ELIMINATIONS = 16; // 48 teams → 32 advance
+
+let trackerRound = 'group';
+let trackerStatus = {};   // teamName -> 'active' | 'eliminated' | 'champion'
+let knockoutMatchups = {}; // round -> [{a,b,teamA,teamB,playerA,playerB,winner,bye}]
+let completedRounds = new Set();
+
+function openTracker() {
+  initTracker();
+  showScreen('tracker');
+}
+
+function initTracker() {
+  trackerStatus = {};
+  trackerRound = 'group';
+  knockoutMatchups = {};
+  completedRounds = new Set();
+  getAllTrackerTeams().forEach(({ team }) => {
+    trackerStatus[team.name] = 'active';
+  });
+  renderTracker();
+}
+
+function getAllTrackerTeams() {
+  const out = [];
+  players.forEach(name => (assignMap[name] || []).forEach(team => out.push({ team, playerName: name })));
+  return out;
+}
+
+function getActiveTeams() {
+  return getAllTrackerTeams().filter(({ team }) => trackerStatus[team.name] === 'active');
+}
+
+// ── Render ───────────────────────────────────
+function renderTracker() {
+  renderPhaseTabs();
+  renderLeaderboard();
+  renderRoundPanel();
+}
+
+function renderPhaseTabs() {
+  const container = document.getElementById('phaseTabs');
+  container.innerHTML = '';
+  const currentIdx = ROUNDS.indexOf(trackerRound);
+  ROUNDS.forEach((round, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'phase-tab';
+    btn.textContent = ROUND_LABELS[round];
+    if (round === trackerRound) btn.classList.add('active');
+    else if (completedRounds.has(round)) btn.classList.add('done');
+    if (i > currentIdx) btn.disabled = true;
+    else btn.onclick = () => { trackerRound = round; renderTracker(); };
+    container.appendChild(btn);
+  });
+}
+
+function renderLeaderboard() {
+  const container = document.getElementById('lbRows');
+  container.innerHTML = '';
+  const all = getAllTrackerTeams();
+  const maxTeams = Math.max(...players.map(n => (assignMap[n]||[]).length), 1);
+
+  const rows = players.map(name => {
+    const teams = assignMap[name] || [];
+    const alive = teams.filter(t => trackerStatus[t.name] === 'active').length;
+    const isChamp = teams.some(t => trackerStatus[t.name] === 'champion');
+    return { name, alive, isChamp, total: teams.length };
+  }).sort((a, b) => {
+    if (a.isChamp !== b.isChamp) return a.isChamp ? -1 : 1;
+    return b.alive - a.alive;
+  });
+
+  rows.forEach((r, i) => {
+    const photo = playerPhotos[r.name];
+    const initials = r.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const avHtml = photo
+      ? `<img class="lb-av" src="${photo}" alt="${r.name}">`
+      : `<div class="lb-av-init">${initials}</div>`;
+    const rankEmoji = r.isChamp ? '🏆' : i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i+1}.`;
+    const statusTxt = r.isChamp ? '🏆 Champion!' : `${r.alive} team${r.alive!==1?'s':''} alive`;
+    const barPct = (r.alive / maxTeams) * 100;
+    const div = document.createElement('div');
+    div.className = 'leaderboard-row' + (r.alive === 0 && !r.isChamp ? ' lb-out' : '');
+    div.innerHTML = `
+      <div class="lb-rank">${rankEmoji}</div>
+      ${avHtml}
+      <div class="lb-name">${r.name}</div>
+      <div class="lb-status">${statusTxt}</div>
+      <div class="lb-bar-wrap"><div class="lb-bar" style="width:${barPct}%"></div></div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function renderRoundPanel() {
+  const panel = document.getElementById('roundPanel');
+  panel.innerHTML = '';
+  if (trackerRound === 'group') renderGroupStage(panel);
+  else renderKnockoutRound(panel, trackerRound);
+}
+
+// ── Group Stage ───────────────────────────────
+function renderGroupStage(panel) {
+  const all = getAllTrackerTeams();
+  const elimCount = all.filter(({team}) => trackerStatus[team.name] === 'eliminated').length;
+  const needed = GROUP_ELIMINATIONS;
+  const pct = Math.min((elimCount / needed) * 100, 100);
+  const canAdvance = elimCount >= needed;
+  const isDone = completedRounds.has('group');
+
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="round-title">⚽ Group Stage</div>
+    <div class="round-subtitle">${isDone ? 'Group stage complete.' : `Tap a team to toggle them out. Eliminate ${needed} teams to unlock the knockouts.`}</div>
+    <div class="group-progress">
+      <div class="gp-text">Eliminated: <strong>${elimCount} / ${needed}</strong></div>
+      <div class="gp-bar-wrap"><div class="gp-bar" style="width:${pct}%"></div></div>
+    </div>
+    <div class="group-grid" id="groupGrid"></div>
+    ${!isDone ? `<button class="btn-next-round" id="btnAdvanceGroups" ${canAdvance?'':'disabled'}>Proceed to Round of 32 →</button>` : ''}
+  `;
+  panel.appendChild(wrap);
+
+  if (!isDone) {
+    document.getElementById('btnAdvanceGroups').onclick = advanceFromGroups;
+  }
+
+  const grid = document.getElementById('groupGrid');
+  all.forEach(({ team, playerName }) => {
+    const isElim = trackerStatus[team.name] === 'eliminated';
+    const photo = playerPhotos[playerName];
+    const ownerImg = photo ? `<img class="gtc-owner-img" src="${photo}">` : '';
+    const card = document.createElement('div');
+    card.className = 'group-team-card' + (isElim ? ' eliminated' : '');
+    card.innerHTML = `
+      <span class="gtc-flag">${team.flag}</span>
+      <div class="gtc-name">${team.name}</div>
+      <div class="gtc-owner">${ownerImg}${playerName}${isElim ? ' <span class="elim-badge">OUT</span>' : ''}</div>
+    `;
+    if (!isDone) {
+      card.onclick = () => {
+        trackerStatus[team.name] = isElim ? 'active' : 'eliminated';
+        renderTracker();
+      };
+    }
+    grid.appendChild(card);
+  });
+}
+
+function advanceFromGroups() {
+  completedRounds.add('group');
+  trackerRound = 'r32';
+  buildMatchups('r32');
+  renderTracker();
+}
+
+// ── Knockout Rounds ───────────────────────────
+function buildMatchups(round) {
+  const active = shuffle([...getActiveTeams()]);
+  const pairs = [];
+  for (let i = 0; i + 1 < active.length; i += 2) {
+    const A = active[i], B = active[i+1];
+    pairs.push({ a: A.team.name, b: B.team.name, teamA: A.team, teamB: B.team, playerA: A.playerName, playerB: B.playerName, winner: null, bye: false });
+  }
+  if (active.length % 2 !== 0) {
+    const bye = active[active.length - 1];
+    pairs.push({ a: bye.team.name, b: null, teamA: bye.team, teamB: null, playerA: bye.playerName, playerB: null, winner: bye.team.name, bye: true });
+  }
+  knockoutMatchups[round] = pairs;
+}
+
+function renderKnockoutRound(panel, round) {
+  if (!knockoutMatchups[round]) buildMatchups(round);
+  const pairs = knockoutMatchups[round];
+  const isDone = completedRounds.has(round);
+  const allPicked = pairs.every(p => p.winner !== null);
+  const isFinal = round === 'final';
+  const nextRound = ROUNDS[ROUNDS.indexOf(round) + 1];
+
+  // Champion banner
+  if (isFinal && isDone) {
+    const champName = Object.keys(trackerStatus).find(k => trackerStatus[k] === 'champion');
+    if (champName) {
+      const entry = getAllTrackerTeams().find(({team}) => team.name === champName);
+      if (entry) {
+        const banner = document.createElement('div');
+        banner.className = 'champion-banner';
+        banner.innerHTML = `
+          <span class="ch-trophy">🏆</span>
+          <div class="ch-team">${entry.team.flag} ${entry.team.name}</div>
+          <div class="ch-owner">owned by ${entry.playerName}</div>
+          <div class="ch-prize">Wins €${players.length * potAmount}!</div>
+        `;
+        panel.appendChild(banner);
+      }
+    }
+  }
+
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="round-title">${isFinal ? '🏆' : '⚡'} ${ROUND_LABELS[round]}</div>
+    <div class="round-subtitle">${isDone ? 'Round complete.' : 'Tap the winning team in each match.'}</div>
+    ${!isDone ? `<button class="reshuffle-btn" id="btnReshuffle">🔀 Re-randomise matchups</button>` : ''}
+    <div class="matchups-grid" id="matchupsGrid"></div>
+    ${allPicked && !isDone && !isFinal ? `<button class="btn-next-round" id="btnNextRound">Proceed to ${ROUND_LABELS[nextRound]} →</button>` : ''}
+    ${allPicked && !isDone && isFinal ? `<button class="btn-next-round" id="btnCrownChamp">🏆 Crown the Champion!</button>` : ''}
+  `;
+  panel.appendChild(wrap);
+
+  if (!isDone) {
+    const reshuffleBtn = document.getElementById('btnReshuffle');
+    if (reshuffleBtn) reshuffleBtn.onclick = () => { buildMatchups(round); renderTracker(); };
+    const nextBtn = document.getElementById('btnNextRound');
+    if (nextBtn) nextBtn.onclick = () => advanceKnockout(round);
+    const champBtn = document.getElementById('btnCrownChamp');
+    if (champBtn) champBtn.onclick = () => crownChampion(round);
+  }
+
+  const grid = document.getElementById('matchupsGrid');
+  pairs.forEach((pair, idx) => {
+    const card = document.createElement('div');
+    card.className = 'matchup-card';
+
+    if (pair.bye) {
+      card.innerHTML = `<div class="bye-card">⚡ ${pair.teamA.flag} <strong>${pair.teamA.name}</strong> (${pair.playerA}) — advances with a bye</div>`;
+      grid.appendChild(card);
+      return;
+    }
+
+    const winA = pair.winner === pair.a;
+    const winB = pair.winner === pair.b;
+    const decided = pair.winner !== null;
+    const photoA = playerPhotos[pair.playerA];
+    const photoB = pair.playerB ? playerPhotos[pair.playerB] : null;
+    const ownerAImg = photoA ? `<img class="mt-owner-img" src="${photoA}">` : '';
+    const ownerBImg = photoB ? `<img class="mt-owner-img" src="${photoB}">` : '';
+
+    card.innerHTML = `
+      <div class="matchup-teams">
+        <div class="matchup-team${winA?' winner':decided?' loser':''}" data-round="${round}" data-idx="${idx}" data-side="a">
+          <span class="mt-flag">${pair.teamA.flag}</span>
+          <div class="mt-name">${pair.teamA.name}</div>
+          <div class="mt-owner">${ownerAImg}${pair.playerA}</div>
+          ${winA ? '<div class="mt-won-label">✓ WINNER</div>' : ''}
+        </div>
+        <div class="matchup-vs">VS</div>
+        <div class="matchup-team${winB?' winner':decided?' loser':''}" data-round="${round}" data-idx="${idx}" data-side="b">
+          <span class="mt-flag">${pair.teamB ? pair.teamB.flag : ''}</span>
+          <div class="mt-name">${pair.teamB ? pair.teamB.name : 'TBD'}</div>
+          <div class="mt-owner">${ownerBImg}${pair.playerB || ''}</div>
+          ${winB ? '<div class="mt-won-label">✓ WINNER</div>' : ''}
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // Single delegated click handler for matchup teams
+  if (!isDone) {
+    grid.addEventListener('click', e => {
+      const teamDiv = e.target.closest('.matchup-team');
+      if (!teamDiv) return;
+      const r = teamDiv.dataset.round;
+      const i = parseInt(teamDiv.dataset.idx);
+      const side = teamDiv.dataset.side;
+      pickWinner(r, i, side);
+    });
+  }
+}
+
+function pickWinner(round, idx, side) {
+  const pair = knockoutMatchups[round][idx];
+  if (!pair || completedRounds.has(round)) return;
+  const winKey = side === 'a' ? pair.a : pair.b;
+  pair.winner = pair.winner === winKey ? null : winKey;
+  renderTracker();
+}
+
+function advanceKnockout(round) {
+  knockoutMatchups[round].forEach(pair => {
+    if (pair.bye || !pair.winner) return;
+    const loserKey = pair.winner === pair.a ? pair.b : pair.a;
+    if (loserKey) trackerStatus[loserKey] = 'eliminated';
+  });
+  completedRounds.add(round);
+  const nextRound = ROUNDS[ROUNDS.indexOf(round) + 1];
+  trackerRound = nextRound;
+  buildMatchups(nextRound);
+  renderTracker();
+}
+
+function crownChampion(round) {
+  knockoutMatchups[round].forEach(pair => {
+    if (!pair.winner) return;
+    trackerStatus[pair.winner] = 'champion';
+    const loserKey = pair.winner === pair.a ? pair.b : pair.a;
+    if (loserKey) trackerStatus[loserKey] = 'eliminated';
+  });
+  completedRounds.add(round);
+  renderTracker();
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+initSetup();
+</script>
+</body>
+</html>
